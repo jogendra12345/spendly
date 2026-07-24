@@ -1,8 +1,12 @@
-from flask import Flask, render_template
+import sqlite3
+
+from flask import Flask, render_template, request, redirect, url_for, session
+from werkzeug.security import generate_password_hash
 
 from database.db import get_db, init_db, seed_db
 
 app = Flask(__name__)
+app.secret_key = "dev-secret-key-change-in-production"  # tutorial project — no env config layer yet
 
 with app.app_context():
     init_db()
@@ -18,8 +22,37 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+
+        if not name or not email or not password:
+            return render_template("register.html", error="Please fill in all fields.")
+
+        if len(password) < 8:
+            return render_template("register.html", error="Password must be at least 8 characters.")
+
+        password_hash = generate_password_hash(password)
+
+        conn = get_db()
+        try:
+            cursor = conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, email, password_hash),
+            )
+            conn.commit()
+            user_id = cursor.lastrowid
+        except sqlite3.IntegrityError:
+            return render_template("register.html", error="Email already registered.")
+        finally:
+            conn.close()
+
+        session["user_id"] = user_id
+        return redirect(url_for("profile"))
+
     return render_template("register.html")
 
 

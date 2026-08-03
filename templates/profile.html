@@ -42,6 +42,29 @@
         </div>
 
         <div class="auth-card">
+            <form method="GET" action="{{ url_for('profile') }}" class="filter-form">
+                <div class="filter-field">
+                    <label for="start">From</label>
+                    <input type="date" id="start" name="start" class="form-input" value="{{ start }}">
+                </div>
+                <div class="filter-field">
+                    <label for="end">To</label>
+                    <input type="date" id="end" name="end" class="form-input" value="{{ end }}">
+                </div>
+                <button type="submit" class="btn-primary">Apply</button>
+                {% if start or end %}
+                <a href="{{ url_for('profile') }}" class="btn-ghost">Clear</a>
+                {% endif %}
+            </form>
+            {% if start or end %}
+            <div class="filter-badge">
+                <span class="filter-badge-dot"></span>
+                Showing {{ start_display or "the beginning" }} – {{ end_display or "today" }}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="auth-card">
             <h2 class="profile-section-title">Recent transactions</h2>
             {% if transactions %}
             <div class="table-scroll">
@@ -66,6 +89,8 @@
                     </tbody>
                 </table>
             </div>
+            {% elif start or end %}
+            <p class="profile-empty">No expenses in this date range.</p>
             {% else %}
             <p class="profile-empty">No expenses yet — add your first one to see it here.</p>
             {% endif %}
@@ -84,6 +109,8 @@
                 </div>
                 {% endfor %}
             </div>
+            {% elif start or end %}
+            <p class="profile-empty">No expenses in this date range.</p>
             {% else %}
             <p class="profile-empty">No expenses yet.</p>
             {% endif %}

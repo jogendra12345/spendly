@@ -105,11 +105,34 @@ def _category_slug(category):
     return category.lower() if category in CATEGORIES else "default"
 
 
+def _parse_date(value):
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
 @app.route("/profile")
 def profile():
     user_id = session.get("user_id")
     if not user_id:
         return redirect(url_for("login"))
+
+    start_date = _parse_date(request.args.get("start"))
+    end_date = _parse_date(request.args.get("end"))
+    if start_date and end_date and start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    date_clause = ""
+    date_params = []
+    if start_date:
+        date_clause += " AND date >= ?"
+        date_params.append(start_date.isoformat())
+    if end_date:
+        date_clause += " AND date <= ?"
+        date_params.append(end_date.isoformat())
 
     conn = get_db()
     try:
@@ -119,19 +142,19 @@ def profile():
         ).fetchone()
         stats = conn.execute(
             "SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count "
-            "FROM expenses WHERE user_id = ?",
-            (user_id,),
+            "FROM expenses WHERE user_id = ?" + date_clause,
+            (user_id, *date_params),
         ).fetchone()
         recent_rows = conn.execute(
             "SELECT amount, category, date, description FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT 10",
-            (user_id,),
+            "WHERE user_id = ?" + date_clause + " ORDER BY date DESC, id DESC LIMIT 10",
+            (user_id, *date_params),
         ).fetchall()
         category_rows = conn.execute(
             "SELECT category, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count "
-            "FROM expenses WHERE user_id = ? "
+            "FROM expenses WHERE user_id = ?" + date_clause + " "
             "GROUP BY category ORDER BY total DESC",
-            (user_id,),
+            (user_id, *date_params),
         ).fetchall()
     finally:
         conn.close()
@@ -171,6 +194,10 @@ def profile():
         transactions=transactions,
         category_breakdown=category_breakdown,
         top_category=top_category,
+        start=start_date.isoformat() if start_date else "",
+        end=end_date.isoformat() if end_date else "",
+        start_display=start_date.strftime("%b %d, %Y") if start_date else None,
+        end_display=end_date.strftime("%b %d, %Y") if end_date else None,
     )
 
 

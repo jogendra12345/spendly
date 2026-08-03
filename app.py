@@ -201,6 +201,52 @@ def profile():
     )
 
 
+@app.route("/expenses/add", methods=["GET", "POST"])
+def add_expense():
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    today = datetime.today().strftime("%Y-%m-%d")
+
+    if request.method == "POST":
+        category = request.form.get("category", "").strip()
+        description = request.form.get("description", "").strip()
+
+        amount = None
+        try:
+            amount = float(request.form.get("amount", ""))
+        except ValueError:
+            pass
+
+        expense_date = _parse_date(request.form.get("date", "").strip())
+
+        error = None
+        if amount is None or amount <= 0:
+            error = "Enter a valid amount greater than zero."
+        elif category not in CATEGORIES:
+            error = "Select a valid category."
+        elif expense_date is None:
+            error = "Enter a valid date."
+
+        if error:
+            return render_template("add_expense.html", categories=CATEGORIES, today=today, error=error)
+
+        conn = get_db()
+        try:
+            conn.execute(
+                "INSERT INTO expenses (user_id, amount, category, date, description) VALUES (?, ?, ?, ?, ?)",
+                (user_id, amount, category, expense_date.isoformat(), description or None),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        return redirect(url_for("profile"))
+
+    return render_template("add_expense.html", categories=CATEGORIES, today=today)
+
+
 @app.route("/terms")
 def terms():
     return render_template("terms.html")
@@ -214,11 +260,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/expenses/add")
-def add_expense():
-    return "Add expense — coming in Step 7"
-
 
 @app.route("/expenses/<int:id>/edit")
 def edit_expense(id):

@@ -724,6 +724,14 @@ a { color: inherit; text-decoration: none; }
 }
 .filter-badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
+.profile-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+.profile-section-header .profile-section-title { margin-bottom: 0; }
+
 .form-group { margin-bottom: 1.25rem; }
 
 .form-group label {

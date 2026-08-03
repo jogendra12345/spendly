@@ -82,14 +82,26 @@ def seed_db():
             return f"{year:04d}-{month:02d}-{day:02d}"
 
         sample_expenses = [
-            (user_id, 45.50, "Food",          d(2),  "Groceries at Trader Joe's"),
-            (user_id, 12.00, "Transport",     d(3),  "Metro card top-up"),
-            (user_id, 89.99, "Bills",         d(5),  "Internet bill"),
-            (user_id, 25.00, "Health",        d(8),  "Pharmacy — vitamins"),
-            (user_id, 15.75, "Entertainment", d(11), "Movie tickets"),
-            (user_id, 60.20, "Shopping",      d(14), "New t-shirts"),
-            (user_id, 9.50,  "Other",         d(17), "Parking meter"),
-            (user_id, 32.40, "Food",          d(20), "Dinner with friends"),
+            (user_id, 18.25,  "Food",          d(1),  "Coffee and bagel"),
+            (user_id, 45.50,  "Food",          d(2),  "Groceries at Trader Joe's"),
+            (user_id, 12.00,  "Transport",     d(3),  "Metro card top-up"),
+            (user_id, 55.00,  "Transport",     d(4),  "Gas fill-up"),
+            (user_id, 89.99,  "Bills",         d(5),  "Internet bill"),
+            (user_id, 120.00, "Bills",         d(6),  "Electricity bill"),
+            (user_id, 42.75,  "Food",          d(7),  "Weekly groceries"),
+            (user_id, 25.00,  "Health",        d(8),  "Pharmacy — vitamins"),
+            (user_id, 8.99,   "Entertainment", d(9),  "Streaming subscription"),
+            (user_id, 65.00,  "Shopping",      d(10), "Running shoes"),
+            (user_id, 15.75,  "Entertainment", d(11), "Movie tickets"),
+            (user_id, 30.00,  "Health",        d(12), "Dentist copay"),
+            (user_id, 22.50,  "Food",          d(13), "Lunch with coworkers"),
+            (user_id, 60.20,  "Shopping",      d(14), "New t-shirts"),
+            (user_id, 14.00,  "Transport",     d(15), "Rideshare to airport"),
+            (user_id, 48.60,  "Shopping",      d(16), "Gift for a friend"),
+            (user_id, 9.50,   "Other",         d(17), "Parking meter"),
+            (user_id, 75.00,  "Bills",         d(19), "Phone bill"),
+            (user_id, 32.40,  "Food",          d(20), "Dinner with friends"),
+            (user_id, 28.00,  "Health",        d(22), "Gym membership top-up"),
         ]
 
         conn.executemany(

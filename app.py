@@ -1,9 +1,10 @@
 import sqlite3
+from datetime import datetime
 
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database.db import get_db, init_db, seed_db
+from database.db import get_db, init_db, seed_db, CATEGORIES
 
 app = Flask(__name__)
 app.secret_key = "dev-secret-key-change-in-production"  # tutorial project — no env config layer yet
@@ -51,6 +52,7 @@ def register():
             conn.close()
 
         session["user_id"] = user_id
+        session["user_name"] = name
         return redirect(url_for("profile"))
 
     return render_template("register.html")
@@ -78,6 +80,7 @@ def login():
             return render_template("login.html", error="Invalid email or password.")
 
         session["user_id"] = user["id"]
+        session["user_name"] = user["name"]
         return redirect(url_for("profile"))
 
     return render_template("login.html")
@@ -85,8 +88,21 @@ def login():
 
 @app.route("/logout")
 def logout():
-    session.pop("user_id", None)
+    session.clear()
     return redirect(url_for("landing"))
+
+
+def _avatar_initials(name):
+    parts = [p for p in name.split() if p]
+    if not parts:
+        return "?"
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
+
+
+def _category_slug(category):
+    return category.lower() if category in CATEGORIES else "default"
 
 
 @app.route("/profile")
@@ -106,11 +122,55 @@ def profile():
             "FROM expenses WHERE user_id = ?",
             (user_id,),
         ).fetchone()
+        recent_rows = conn.execute(
+            "SELECT amount, category, date, description FROM expenses "
+            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT 10",
+            (user_id,),
+        ).fetchall()
+        category_rows = conn.execute(
+            "SELECT category, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count "
+            "FROM expenses WHERE user_id = ? "
+            "GROUP BY category ORDER BY total DESC",
+            (user_id,),
+        ).fetchall()
     finally:
         conn.close()
 
+    total = stats["total"]
+    count = stats["count"]
+
+    transactions = [
+        {
+            "date_display": datetime.strptime(row["date"], "%Y-%m-%d").strftime("%b %d, %Y"),
+            "description": row["description"],
+            "category": row["category"],
+            "category_slug": _category_slug(row["category"]),
+            "amount": row["amount"],
+        }
+        for row in recent_rows
+    ]
+
+    category_breakdown = [
+        {
+            "category": row["category"],
+            "slug": _category_slug(row["category"]),
+            "total": row["total"],
+            "pct": round(row["total"] / total * 100) if total else 0,
+        }
+        for row in category_rows
+    ]
+
+    top_category = category_breakdown[0]["category"] if category_breakdown else None
+
     return render_template(
-        "profile.html", user=user, total=stats["total"], count=stats["count"]
+        "profile.html",
+        user=user,
+        total=total,
+        count=count,
+        initials=_avatar_initials(user["name"]),
+        transactions=transactions,
+        category_breakdown=category_breakdown,
+        top_category=top_category,
     )
 
 

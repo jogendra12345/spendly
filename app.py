@@ -51,6 +51,7 @@ def register():
         finally:
             conn.close()
 
+        session.clear()
         session["user_id"] = user_id
         session["user_name"] = name
         return redirect(url_for("profile"))
@@ -79,6 +80,7 @@ def login():
         if not user or not check_password_hash(user["password_hash"], password):
             return render_template("login.html", error="Invalid email or password.")
 
+        session.clear()
         session["user_id"] = user["id"]
         session["user_name"] = user["name"]
         return redirect(url_for("profile"))
